@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Forest Survival HUD Game</title>
+<style>
+:root {
+--bg-color: #030814;
+--panel-bg: rgba(6, 16, 38, 0.85);
+--panel-border: rgba(0, 149, 255, 0.25);
+--text-primary: #ffffff;
+--text-secondary: #7fa1cc;
+--neon-blue: #0095ff;
+--neon-cyan: #00f0ff;
+--neon-orange: #ff9d00;
+--neon-red: #ff3b3b;
+--neon-green: #00ff66;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+body {
+background-color: var(--bg-color);
+background-image: linear-gradient(rgba(3, 8, 20, 0.85), rgba(3, 8, 20, 0.85)), url('https://images.unsplash.com/photo-1473448912268-2022ce9509d8?q=80&w=2560&auto=format&fit=crop');
+background-size: cover;
+background-position: center;
+background-attachment: fixed;
+color: var(--text-primary);
+min-height: 100vh;
+padding: 20px;
+display: flex;
+flex-direction: column;
+align-items: center;
+overflow-x: hidden;
+}
+.hud-header { width: 100%; max-width: 1250px; display: flex; justify-content: space-between; align-items: center; padding: 15px 25px; background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 12px; box-shadow: 0 0 20px rgba(0, 149, 255, 0.1); margin-bottom: 20px; backdrop-filter: blur(4px); }
+.brand-zone { display: flex; flex-direction: column; }
+.brand-title { font-size: 1.8rem; font-weight: 800; letter-spacing: 3px; color: var(--neon-cyan); text-shadow: 0 0 10px rgba(0, 240, 255, 0.5); }
+.brand-sub { font-size: 0.75rem; letter-spacing: 2px; color: var(--text-secondary); text-transform: uppercase; margin-top: 2px; }
+.top-stats-container { display: flex; gap: 20px; }
+.top-badge { background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(0, 149, 255, 0.4); padding: 8px 20px; border-radius: 20px; font-size: 0.9rem; letter-spacing: 1px; font-weight: bold; }
+.top-badge span { color: var(--neon-orange); text-shadow: 0 0 5px var(--neon-orange); }
+.hud-grid { display: grid; grid-template-columns: 320px 1fr 340px; gap: 20px; width: 100%; max-width: 1250px; }
+.panel { background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; box-shadow: 0 5px 15px rgba(0,0,0,0.5); backdrop-filter: blur(4px); }
+.panel-header { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 2px; color: var(--text-secondary); margin-bottom: 20px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 8px; }
+.panel-header::before { content: ''; display: inline-block; width: 6px; height: 6px; background: var(--neon-cyan); box-shadow: 0 0 5px var(--neon-cyan); }
+.resource-row { margin-bottom: 22px; }
+.resource-info { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 6px; letter-spacing: 1px; }
+.resource-label { color: var(--text-primary); font-weight: 500; }
+.resource-value { font-weight: bold; color: var(--neon-cyan); }
+.progress-track { width: 100%; height: 8px; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(0, 149, 255, 0.1); border-radius: 4px; overflow: hidden; }
+.progress-fill { height: 100%; width: 100%; transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+.fill-health { background: linear-gradient(90deg, #d32f2f, var(--neon-red)); box-shadow: 0 0 8px var(--neon-red); }
+.fill-energy { background: linear-gradient(90deg, #f57c00, var(--neon-orange)); box-shadow: 0 0 8px var(--neon-orange); }
+.fill-food { background: linear-gradient(90deg, #00c853, var(--neon-green)); box-shadow: 0 0 8px var(--neon-green); }
+.day-progress-container { margin-top: 15px; padding-top: 15px; border-top: 1px dashed rgba(255,255,255,0.1); }
+.day-nodes { display: flex; justify-content: space-between; margin-top: 8px; }
+.day-node { width: 12px; height: 12px; border: 2px solid rgba(0, 149, 255, 0.3); background: #030814; border-radius: 2px; transition: all 0.3s ease; }
+.day-node.active { background: var(--neon-cyan); border-color: var(--neon-cyan); box-shadow: 0 0 8px var(--neon-cyan); }
+.danger-alert-btn { position: absolute; bottom: 30px; background: linear-gradient(135deg, rgba(255, 59, 59, 0.2), rgba(150, 10, 10, 0.4)); border: 2px solid var(--neon-red); color: #fff; padding: 12px 35px; font-weight: bold; font-size: 0.95rem; letter-spacing: 2px; text-transform: uppercase; border-radius: 30px; box-shadow: 0 0 15px rgba(255, 59, 59, 0.4); display: none; align-items: center; gap: 10px; animation: pulseGlow 1.5s infinite ease-in-out; cursor: pointer; z-index: 2; }
+@keyframes pulseGlow { 0% { transform: scale(1); } 50% { transform: scale(1.04); } 100% { transform: scale(1); } }
+.actions-hud-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+.hud-btn { background: rgba(0, 20, 50, 0.4); border: 1px solid rgba(0, 149, 255, 0.25); border-radius: 8px; padding: 16px; color: var(--text-primary); cursor: pointer; transition: all 0.2s ease; text-align: left; display: flex; flex-direction: column; gap: 4px; }
+.hud-btn:hover:not(:disabled) { background: rgba(0, 149, 255, 0.15); border-color: var(--neon-cyan); box-shadow: 0 0 12px rgba(0, 240, 255, 0.2); }
+.hud-btn:active:not(:disabled) { transform: scale(0.98); }
+.hud-btn:disabled { opacity: 0.25; cursor: not-allowed; border-color: rgba(255,255,255,0.05); }
+.btn-header { font-weight: bold; font-size: 1rem; letter-spacing: 1px; color: var(--neon-cyan); }
+.btn-desc { font-size: 0.7rem; color: var(--text-secondary); }
+.hud-btn-next { grid-column: span 2; background: linear-gradient(90deg, rgba(13, 30, 70, 0.6), rgba(0, 50, 120, 0.8)); border-color: var(--neon-blue); align-items: center; justify-content: center; text-align: center; padding: 18px; }
+.hud-btn-next .btn-header { color: #fff; text-shadow: 0 0 8px var(--neon-blue); }
+.right-layout { display: flex; flex-direction: column; gap: 20px; }
+.half-panel { flex: 1; height: 240px; display: flex; flex-direction: column; }
+.mini-stats-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.mini-stat-card { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.05); padding: 12px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; }
+.mini-stat-title { font-size: 0.8rem; color: var(--text-secondary); text-transform: uppercase; }
+.mini-stat-val { font-size: 1.1rem; font-weight: bold; color: var(--neon-orange); }
+.log-box { overflow-y: auto; flex-grow: 1; display: flex; flex-direction: column; gap: 8px; padding-right: 5px; }
+.log-box::-webkit-scrollbar { width: 4px; }
+.log-box::-webkit-scrollbar-thumb { background: var(--panel-border); border-radius: 2px; }
+.log-node { font-size: 0.78rem; line-height: 1.4; padding: 6px 10px; border-radius: 4px; background: rgba(255,255,255,0.02); border-left: 3px solid var(--neon-blue); }
+.log-node.neutral { border-left-color: var(--neon-blue); color: #cbdcf2; }
+.log-node.danger { border-left-color: var(--neon-red); color: #ffbcbc; background: rgba(255,0,0,0.05); }
+.log-node.success { border-left-color: var(--neon-green); color: #c3ffd8; }
+.log-node.warning { border-left-color: var(--neon-orange); color: #ffe3bc; }
+.alert-system-footer { background: rgba(0,0,0,0.4); border: 1px solid rgba(0, 240, 255, 0.15); padding: 10px 15px; border-radius: 6px; margin-top: auto; font-size: 0.75rem; display: flex; align-items: center; gap: 8px; color: var(--neon-green); }
+.system-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(2, 6, 16, 0.92); backdrop-filter: blur(6px); z-index: 10000; display: flex; justify-content: center; align-items: center; opacity: 0; pointer-events: none; transition: opacity 0.4s ease; }
+.system-modal.active { opacity: 1; pointer-events: auto; }
+.modal-terminal { background: #050d1a; border: 2px solid var(--neon-blue); box-shadow: 0 0 30px rgba(0, 149, 255, 0.4); width: 460px; border-radius: 12px; padding: 35px; text-align: center; }
+.modal-header-text { font-size: 2rem; letter-spacing: 2px; text-transform: uppercase; font-weight: 900; margin-bottom: 15px; }
+.modal-body-text { font-size: 1rem; color: var(--text-secondary); line-height: 1.6; margin-bottom: 25px; }
+.terminal-score-box { background: rgba(0,0,0,0.4); border: 1px dashed var(--panel-border); padding: 12px; font-size: 1.3rem; color: var(--neon-orange); font-weight: bold; margin-bottom: 30px; border-radius: 6px; }
+.modal-controls { display: flex; gap: 15px; }
+.modal-btn { flex: 1; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer; border: 1px solid transparent; text-transform: uppercase; font-size: 0.9rem; }
+.btn-modal-restart { background: var(--neon-blue); color: #fff; }
+.btn-modal-exit { background: var(--neon-red); color: #fff; border: none; }
+.forest-globe-scann { width: 120px; height: 120px; border-radius: 50%; border: 1px solid rgba(0, 240, 255, 0.3); transition: all 0.5s ease; z-index: 2; background-size: cover !important; background-position: center !important; }
+.default-mode { background: radial-gradient(circle at 35% 35%, rgba(0, 149, 255, 0.6) 0%, rgba(2, 20, 52, 0.85) 70%); box-shadow: 0 0 30px rgba(0, 149, 255, 0.5), inset -10px -10px 25px rgba(0,0,0,0.9), inset 5px 5px 15px rgba(0, 240, 255, 0.4); }
+.radar-box { background: rgba(3, 8, 20, 0.3); border: 1px solid var(--panel-border); border-radius: 12px; height: 250px; position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+.radar-grid-bg { position: absolute; width: 100%; height: 100%; background-image: radial-gradient(circle, transparent 30%, rgba(0, 149, 255, 0.05) 31%, rgba(0, 149, 255, 0.05) 32%, transparent 33%), radial-gradient(circle, transparent 60%, rgba(0, 149, 255, 0.05) 61%, rgba(0, 149, 255, 0.05) 62%, transparent 63%); }
+.radar-title { position: absolute; top: 15px; font-size: 0.8rem; letter-spacing: 2px; color: var(--text-secondary); text-transform: uppercase; z-index: 2; }
+.radar-sub { position: absolute; top: 35px; font-size: 0.65rem; color: var(--neon-blue); letter-spacing: 1px; z-index: 2; }
+@media (max-width: 1024px) { .hud-grid { grid-template-columns: 1fr; } .panel { height: auto; } }
+</style>
+</head>
+<body>
+<div class="hud-header">
+<div class="brand-zone">
+<div class="brand-title"> 🌲 FOREST SURVIVAL</div>
+<div class="brand-sub">TACTICAL LIVING HUD SYSTEM</div>
+</div>
+<div class="top-stats-container">
+<div class="top-badge">DAY METERS: <span id="top-day-hud">1 / 7</span></div>
+<div class="top-badge">SURVIVAL SCORE: <span id="top-score-hud">0</span></div>
+</div>
+</div>
+<div class="hud-grid">
+<div class="panel">
+<div class="panel-header">Colony Resources</div>
+<div class="resource-row">
+<div class="resource-info">
+<span class="resource-label"> ❤ HEALTH SYSTEM</span>
+<span id="health-txt" class="resource-value">100</span>
+</div>
+<div class="progress-track"><div id="health-fill" class="progress-fill fill-health"></div></div>
+</div>
+<div class="resource-row">
+<div class="resource-info">
+<span class="resource-label"> ⚡ ENERGY SUPPLY</span>
+<span id="energy-txt" class="resource-value">100</span>
+</div>
+<div class="progress-track"><div id="energy-fill" class="progress-fill fill-energy"></div></div>
+</div>
+<div class="resource-row">
+<div class="resource-info">
+<span class="resource-label"> 🍖 FOOD RESERVES</span>
+<span id="food-txt" class="resource-value">100</span>
+</div>
+<div class="progress-track"><div id="food-fill" class="progress-fill fill-food"></div></div>
+</div>
+<div class="day-progress-container">
+<div class="resource-info" style="font-size:0.75rem; color:var(--text-secondary);">
+<span>SURVIVAL PROGRESS TIMELINE</span>
+<span style="font-weight:bold; color:var(--neon-cyan);">DAY <span id="timeline-day-txt">1</span></span>
+</div>
+<div class="day-nodes">
+<div class="day-node active" id="node-1"></div>
+<div class="day-node" id="node-2"></div>
+<div class="day-node" id="node-3"></div>
+<div class="day-node" id="node-4"></div>
+<div class="day-node" id="node-5"></div>
+<div class="day-node" id="node-6"></div>
+<div class="day-node" id="node-7"></div>
+</div>
+</div>
+</div>
+<div class="center-layout">
+<div class="radar-box">
+<div class="radar-grid-bg"></div>
+<div class="radar-title"> 🌲 CENTRAL MONITOR</div>
+<div class="radar-sub" id="radar-sub-txt">SECTOR 7 - AREA SCANNER ACTIVE</div>
+<div id="scanner-globe" class="forest-globe-scann default-mode"></div>
+<button id="threat-alert-btn" class="danger-alert-btn" onclick="acknowledgeThreat()">
+⚠ ️ <span id="threat-alert-txt">WILD ANIMAL ATTACK!</span>
+</button>
+</div>
+<div class="panel">
+<div class="panel-header">System Actions</div>
+<div class="actions-hud-grid">
+<button class="hud-btn" onclick="explore()">
+<span class="btn-header"> 🔍 Explore</span>
+<span class="btn-desc">-15 to 30 Energy | +Food</span>
+</button>
+<button class="hud-btn" onclick="hunt()">
+<span class="btn-header"> 🏹 Hunt Target</span>
+<span class="btn-desc">-20 to 35 Energy | Chance Food</span>
+</button>
+<button class="hud-btn" onclick="rest()">
+<span class="btn-header"> 🛌 Rest System</span>
+<span class="btn-desc">+20 to 40 Energy Gain</span>
+</button>
+<button class="hud-btn" onclick="eat()">
+<span class="btn-header"> 🍽 EAT FOOD</span>
+<span class="btn-desc">-15 to 30 Food Loss | +15 to 20 H&E</span>
+</button>
+<button class="hud-btn hud-btn-next" onclick="nextDay()">
+<span class="btn-header"> 🌙 Next Day </span>
+<span class="btn-desc">Advance timeline (Triggers nightly event parameters)</span>
+</button>
+</div>
+</div>
+</div>
+<div class="right-layout">
+<div class="panel half-panel">
+<div class="panel-header">Mission Log</div>
+<div class="log-box" id="log-console"></div>
+</div>
+<div class="panel half-panel" style="justify-content: space-between;">
+<div>
+<div class="panel-header">System Alerts</div>
+<div class="mini-stats-grid">
+<div class="mini-stat-card">
+<span class="mini-stat-title">Action Counter</span>
+<span id="action-counter" class="mini-stat-val">0</span>
+</div>
+<div class="mini-stat-card">
+<span class="mini-stat-title">Threat Index</span>
+<span id="threat-counter" class="mini-stat-val">0%</span>
+</div>
+</div>
+</div>
+<div class="alert-system-footer" id="footer-system-alert">
+✔ All systems nominal
+</div>
+</div>
+</div>
+</div>
+<div class="system-modal" id="terminal-modal">
+<div class="modal-terminal">
+<div id="modal-large-icon" style="font-size: 5.5rem; line-height: 1; margin-bottom: 10px; display: none;"> 🏆 </div>
+<div class="modal-header-text" id="modal-title-txt">GAME OVER</div>
+<div class="modal-body-text" id="modal-msg-txt">Reason code text display...</div>
+<div class="terminal-score-box">
+SURVIVAL SCORE: <span id="modal-score-txt">0</span><br>
+DAYS SURVIVED: <span id="modal-days-txt">0</span>
+</div>
+<div class="modal-controls">
+<button class="modal-btn btn-modal-restart" onclick="resetHudGame()"> 🔄 Restart HUD</button>
+<button class="modal-btn btn-modal-exit" onclick="exitHudGame()"> ❌ Exit</button>
+</div>
+</div>
+</div>
+<script>
+let stats, day, isGameOver, actionCount, threatCount;
+
+function setScannerMode(mode, imageUrl = "") {
+    const scanner = document.getElementById('scanner-globe');
+    const radarSub = document.getElementById('radar-sub-txt');
+
+    if(mode === 'default') {
+        scanner.classList.add('default-mode');
+        scanner.style.backgroundImage = 'none';
+        radarSub.innerText = "SECTOR 7 - AREA SCANNER ACTIVE";
+    } else {
+        scanner.classList.remove('default-mode');
+        scanner.style.backgroundImage = `url('${imageUrl}')`;
+        scanner.style.background = 'transparent'; 
+        radarSub.innerText = "!! THREAT DETECTED !!";
+    }
+}
+
+function initHudGame() { stats = { health: 100, energy: 100, food: 100, score: 0 }; day = 1; isGameOver = false; actionCount = 0; threatCount = 0; document.getElementById('log-console').innerHTML = ""; document.getElementById('terminal-modal').classList.remove('active'); document.getElementById('modal-large-icon').style.display = 'none'; hideThreatButton(); setScannerMode('default'); const buttons = document.querySelectorAll('.hud-btn'); buttons.forEach(b => b.disabled = false); pushLog(" ■ Mission initialized. Colony Tactical Living System is online.", "neutral"); updateHUD(); }
+function getRandom(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function clamp(val) { return Math.max(0, Math.min(100, val)); }
+function clearLogConsole() { document.getElementById('log-console').innerHTML = ""; }
+function pushLog(msg, type = 'neutral') { const consoleBox = document.getElementById('log-console'); const element = document.createElement('div'); element.className = `log-node ${type}`; element.innerHTML = `> ${msg}`; consoleBox.appendChild(element); consoleBox.scrollTop = consoleBox.scrollHeight; }
+function updateHUD() { document.getElementById('health-txt').innerText = stats.health; document.getElementById('energy-txt').innerText = stats.energy; document.getElementById('food-txt').innerText = stats.food; document.getElementById('top-score-hud').innerText = stats.score; document.getElementById('top-day-hud').innerText = `${day} / 7`; document.getElementById('timeline-day-txt').innerText = day; document.getElementById('action-counter').innerText = actionCount; document.getElementById('threat-counter').innerText = `${threatCount}%`; document.getElementById('health-fill').style.width = stats.health + '%'; document.getElementById('energy-fill').style.width = stats.energy + '%'; document.getElementById('food-fill').style.width = stats.food + '%'; for (let i = 1; i <= 7; i++) { const node = document.getElementById(`node-${i}`); if (node) { if (i <= day) node.classList.add('active'); else node.classList.remove('active'); } } evaluateSystemConditions(); }
+function showThreatButton(text, mode = 'danger') { const alertBtn = document.getElementById('threat-alert-btn'); document.getElementById('threat-alert-txt').innerText = text; alertBtn.style.display = 'flex'; const footerAlert = document.getElementById('footer-system-alert'); if (mode === 'danger') { alertBtn.style.background = 'linear-gradient(135deg, rgba(255, 59, 59, 0.2), rgba(150, 10, 10, 0.4))'; alertBtn.style.borderColor = 'var(--neon-red)'; alertBtn.style.boxShadow = '0 0 15px rgba(255, 59, 59, 0.4)'; footerAlert.innerText = ` ⚠ WARNING: HAZARD PARAMETERS DETECTED`; footerAlert.style.color = 'var(--neon-red)'; } else { alertBtn.style.background = 'linear-gradient(135deg, rgba(0, 255, 102, 0.2), rgba(10, 150, 50, 0.4))'; alertBtn.style.borderColor = 'var(--neon-green)'; alertBtn.style.boxShadow = '0 0 15px rgba(0, 255, 102, 0.4)'; footerAlert.innerText = ` ✔ SYSTEM SAFE: NO ENEMIES DETECTED`; footerAlert.style.color = 'var(--neon-green)'; } }
+function hideThreatButton() { document.getElementById('threat-alert-btn').style.display = 'none'; const footerAlert = document.getElementById('footer-system-alert'); footerAlert.innerText = ` ✔ All systems nominal`; footerAlert.style.color = 'var(--neon-green)'; setScannerMode('default'); }
+function acknowledgeThreat() { hideThreatButton(); clearLogConsole(); pushLog("Parameters acknowledged by survivor.", "neutral"); }
+function evaluateSystemConditions() { if (isGameOver) return; let triggerEnd = false; let heading = ""; let infoText = ""; let colorTheme = "var(--neon-red)"; let bigIcon = ""; if (stats.health <= 0 || stats.food <= 0 || stats.energy <= 0) { triggerEnd = true; bigIcon = " 💀 "; heading = "GAME OVER"; infoText = stats.health <= 0 ? "Biological vital signs terminated (Health 0)." : stats.food <= 0 ? "Nutritional systems depleted. Subject starved." : "Neurological systems collapsed from absolute fatigue."; } else if (day > 7) { triggerEnd = true; bigIcon = " 🏆 "; heading = "GAME WIN"; colorTheme = "var(--neon-green)"; infoText = "Tactical Success! You survived the 7-day containment protocol!"; } if (triggerEnd) { isGameOver = true; document.querySelectorAll('.hud-btn').forEach(b => b.disabled = true); const iconElem = document.getElementById('modal-large-icon'); if(iconElem) { iconElem.innerText = bigIcon; iconElem.style.display = 'block'; } document.getElementById('modal-title-txt').innerText = heading; document.getElementById('modal-title-txt').style.color = colorTheme; document.getElementById('modal-msg-txt').innerText = infoText; document.getElementById('modal-score-txt').innerText = stats.score; document.getElementById('modal-days-txt').innerText = day > 7 ? 7 : day; setTimeout(() => { document.getElementById('terminal-modal').classList.add('active'); }, 1000); } }
+function resetHudGame() { initHudGame(); }
+function exitHudGame() { window.location.href = "about:blank"; }
+function explore() { if (isGameOver) return; hideThreatButton(); clearLogConsole(); if (stats.energy < 20) { pushLog("Action aborted: Energy level below safety threshold (20).", "warning"); return; } actionCount++; let usedEnergy = getRandom(15, 30); let addedFood = getRandom(10, 30); stats.energy = clamp(stats.energy - usedEnergy); stats.food = clamp(stats.food + addedFood); stats.score += 20; threatCount = Math.min(100, threatCount + getRandom(5, 12)); pushLog(`Sector surveyed. Exhausted -${usedEnergy} energy, gathered +${addedFood} food units. +20 Score.`, "success"); updateHUD(); }
+function hunt() { if (isGameOver) return; hideThreatButton(); clearLogConsole(); if (stats.energy < 20) { pushLog("Action aborted: Insufficient power for hunting protocols.", "warning"); return; } actionCount++; let usedEnergy = getRandom(20, 35); stats.energy = clamp(stats.energy - usedEnergy); threatCount = Math.min(100, threatCount + getRandom(10, 20)); if (Math.random() < 0.5) { let gain = getRandom(15, 25); stats.food = clamp(stats.food + gain); stats.score += 25; pushLog(`Target acquired! Hunt successful. Secured +${gain} food reserves.`, "success"); } else { pushLog(`Target lost. Hunting sweep failed. Lost -${usedEnergy} energy.`, "danger"); } updateHUD(); }
+function rest() { if (isGameOver) return; hideThreatButton(); clearLogConsole(); actionCount++; let gain = getRandom(20, 40); stats.energy = clamp(stats.energy + gain); pushLog(`Regeneration cells active. Energy grid restored by +${gain} units.`, "neutral"); updateHUD(); }
+function eat() { if (isGameOver) return; hideThreatButton(); clearLogConsole(); if (stats.food <= 0) { pushLog("Action aborted: Food reserves depleted.", "warning"); return; } actionCount++; let foodLoss = getRandom(15, 30); stats.food = clamp(stats.food - foodLoss); let healthGain = getRandom(15, 20); let energyGain = getRandom(15, 20); stats.health = clamp(stats.health + healthGain); stats.energy = clamp(stats.energy + energyGain); pushLog(`Metabolism processing. Food reserves -${foodLoss}. Regained +${healthGain} Health, +${energyGain} Energy.`, "success"); updateHUD(); }
+function nextDay() { if (isGameOver) return; hideThreatButton(); clearLogConsole(); pushLog(` ■ Initializing night cycle transition protocols for Day ${day}...`, "neutral"); let eventSelector = Math.random(); if (eventSelector < 0.33) { let dmgHealth = getRandom(15, 30); let dmgEnergy = getRandom(15, 30); stats.health = clamp(stats.health - dmgHealth); stats.energy = clamp(stats.energy - dmgEnergy); const animals = [
+    { name: "WOLF", img: "https://upload.wikimedia.org/wikipedia/commons/3/3f/Walking_wolf_white.jpg" },
+    { name: "BEAR", img: "https://upload.wikimedia.org/wikipedia/commons/7/71/Black.Bear.Midweight.jpg" },
+    { name: "SNAKE", img: "https://upload.wikimedia.org/wikipedia/commons/a/af/Snake_in_the_grass.jpg" }
+]; const randomAnimal = animals[Math.floor(Math.random() * animals.length)]; pushLog(`CRITICAL: ${randomAnimal.name} attack! Sustained -${dmgHealth} health & -${dmgEnergy} energy damage.`, "danger"); showThreatButton(`${randomAnimal.name} ATTACK!`, 'danger'); setScannerMode('threat', randomAnimal.img); } else if (eventSelector < 0.66) { let dmgHealth = getRandom(20, 40); let dmgEnergy = getRandom(25, 45); stats.health = clamp(stats.health - dmgHealth); stats.energy = clamp(stats.energy - dmgEnergy); pushLog(`HAZARD: Forest Fire erupted! Sustained -${dmgHealth} health & -${dmgEnergy} energy damage.`, "danger"); showThreatButton("FOREST FIRE!", 'danger'); setScannerMode('threat', "https://upload.wikimedia.org/wikipedia/commons/8/87/Forest_fire_on_a_mountain.jpg"); } else { pushLog("Safe Night. Quiet rotation. Grid structural integrity held perfectly.", "success"); showThreatButton("SAFE NIGHT: NO THREATS", 'safe'); } actionCount = 0; day++; updateHUD(); }
+window.onload = initHudGame;
+</script>
+</body>
+</html>
